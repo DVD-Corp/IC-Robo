@@ -25,7 +25,8 @@ IC-Robo/
 ├── README.md                                                     # Catálogo geral e documentação principal do repositório
 ├── .gitignore                                                    # Arquivos ignorados pelo Git
 ├── src/
-│   └── Interface_PlanejadorRobô2.py                              # Simulador gráfico 2D (Tkinter) do planejador no plano cartesiano
+│   ├── interface_robo.py                                          # Interface gráfica 2D (Tkinter) para simulação e navegação
+│   └── robo_paraconsistente.py                                    # Ambiente, robô e planejador com lógica paraconsistente
 └── docs/
     ├── Resumo_Teorico_e_Glossario.md                             # Síntese teórica, glossário técnico e arquitetura POO do robô
     ├── Tutorial_Git_e_GitHub.md                                  # Guia passo a passo de Git e GitHub do zero para a equipe
@@ -47,7 +48,8 @@ IC-Robo/
 
 | Arquivo | Descrição Técnica |
 | :--- | :--- |
-| [`src/Interface_PlanejadorRobô2.py`](src/Interface_PlanejadorRobô2.py) | **Simulador de Robô no Plano Cartesiano (Python / Tkinter):** Interface gráfica interativa e responsiva com grade cartesiana de $-10$ a $+10$. Recebe as coordenadas de origem $(X_o, Y_o)$ e destino $(X_d, Y_d)$, calcula a sequência de comandos nas **8 direções** (`gerar_sequencia`), anima o deslocamento passo a passo do robô e desenha o rastro percorrido sobre as células disponíveis. |
+| [`src/interface_robo.py`](src/interface_robo.py) | **Interface Gráfica do Simulador (Python / Tkinter):** Permite configurar e visualizar o ambiente, a origem e o destino do robô, acompanhar os movimentos planejados e observar o rastro percorrido. |
+| [`src/robo_paraconsistente.py`](src/robo_paraconsistente.py) | **Motor de Navegação Paraconsistente:** Implementa o ambiente, o robô e o planejador que avalia obstáculos e seleciona movimentos nas oito direções. |
 
 ### 2. Fundamentação Teórica (`docs/fundamentacao-teorica/`)
 
@@ -117,9 +119,7 @@ flowchart LR
 O simulador gráfico 2D utiliza apenas a biblioteca padrão `tkinter` do Python 3 (sem dependências externas).
 
 ```bash
-python src/Interface_PlanejadorRobô2.py
+python src/interface_robo.py
 ```
 
-1. Informe as coordenadas inteiras de **Origem** (`Xo`, `Yo`) e **Destino** (`Xd`, `Yd`) no intervalo de `-10` a `10`.
-2. Clique em **▶ Executar** para gerar a sequência de movimentos e visualizar a animação do robô e o rastro percorrido no plano cartesiano.
-3. Utilize **■ Parar** para pausar a execução ou **↻ Resetar** para limpar o plano.
+O simulador importa `robo_paraconsistente.py` automaticamente; mantenha os dois arquivos na pasta `src/`. A interface utiliza somente bibliotecas padrão do Python, incluindo `tkinter`.
