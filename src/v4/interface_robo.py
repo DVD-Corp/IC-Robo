@@ -802,8 +802,14 @@ class InterfaceRobo:
         self._log(f"\n===== {titulo} =====\n", "passo")
         self._log(f"Movimentos executados: {len(r.historico) - 1} | "
                   f"desvios: {self.n_desvios} | retrocessos: {self.n_retro}\n", "mov")
-        self._log("Sequência de comandos: "
-                  + (", ".join(map(str, self.seq_mov)) or "-") + "\n")
+        # Converte cada comando para a direção oposta, sem alterar a movimentação.
+        # Ex.: 6 (diagonal inferior esquerda) passa a 2 (diagonal superior direita).
+        comandos_invertidos = [
+            ((movimento + 3) % 8) + 1
+            for movimento in self.seq_mov
+        ]
+        self._log("Sequência de comandos (sentido inverso): "
+                  + (", ".join(map(str, comandos_invertidos)) or "-") + "\n")
         self._log("Percurso: " + " → ".join(f"({x},{y})" for x, y in r.historico) + "\n")
 
     def _encerrar(self, mensagem):
