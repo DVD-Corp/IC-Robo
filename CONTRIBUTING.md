@@ -1,0 +1,75 @@
+# Como contribuir — IC-Robo
+
+Cada desenvolvedor trabalha na **sua própria branch** e envia as mudanças para
+a `master` por Pull Request (PR). Se você nunca usou Git, comece por
+[docs/Tutorial_Git_e_GitHub.md](docs/Tutorial_Git_e_GitHub.md).
+
+## 1. Fluxo de trabalho com branches
+
+```bash
+# 1. Atualize sua cópia
+git checkout master
+git pull
+
+# 2. Crie (uma vez) a sua branch pessoal a partir da master
+git checkout -b seu-nome            # ex.: deivid-afonso, willian-braga
+
+# 3. Trabalhe, rode os testes e faça commits pequenos
+python -m unittest discover -s tests
+git add <arquivos>
+git commit -m "planejador: explica critério de desempate"
+
+# 4. Envie e abra um Pull Request para a master no GitHub
+git push -u origin seu-nome
+
+# 5. Antes de cada nova tarefa, traga as novidades da master
+git checkout seu-nome
+git merge master                     # resolva conflitos, se houver
+```
+
+Regras:
+
+- **Nunca faça commit direto na `master`.** Tudo entra por PR, com ao menos uma revisão de outro colega.
+- **PRs pequenos e com um único assunto**, porque são mais fáceis de revisar e geram menos conflitos.
+- **Não crie pastas de versão** (`v1/`, `v2/`, `copia/`...). O Git já guarda as versões. Para marcar uma versão importante, use uma tag: `git tag v1.0 && git push --tags`.
+- **Não versione arquivos gerados** (`__pycache__`, `.rar`, `logs/`).
+
+## 2. Onde mexer (divisão por módulos)
+
+O código fica em `src/ic_robo/`. Como cada arquivo tem uma responsabilidade,
+várias pessoas podem trabalhar em paralelo sem conflitos:
+
+| Área | Arquivos | Exemplo de tarefa |
+| :--- | :--- | :--- |
+| Lógica paraconsistente | `nucleo/logica_paraconsistente.py` | Implementar a CNAPpa |
+| Sensoriamento | `nucleo/ambiente.py` (+ novo `nucleo/sensoriamento.py`) | Sensores com ruído e graus intermediários |
+| Planejamento | `nucleo/planejador.py`, `nucleo/movimentos.py` | Novos critérios de escolha |
+| Execução | `nucleo/simulacao.py`, `nucleo/reconstrucao.py` | Registro de experimentos |
+| Interface gráfica | `interface/*.py` | Melhorar o desenho e os painéis |
+| Console | `console/app.py` | Novos comandos de terminal |
+| Parâmetros | `nucleo/configuracao.py`, `interface/tema.py` | Ajustar NC, LE, cores |
+| Documentação | `docs/`, `README.md` | Explicar os resultados |
+
+Regra de ouro: **`nucleo/` nunca importa `tkinter`.** Assim o núcleo pode ser
+testado e reaproveitado no console, na GUI e no CoppeliaSim.
+
+## 3. Testes
+
+```bash
+python -m unittest discover -s tests
+```
+
+- `tests/test_nucleo.py`: testes unitários das peças do núcleo.
+- `tests/test_equivalencia_bloco1.py`: garante que o comportamento é igual ao
+  do **Bloco 1** (a versão de referência). Se você **mudar o algoritmo de
+  propósito**, esse teste vai falhar. Nesse caso, explique a mudança no PR e
+  ajuste ou remova o teste em comum acordo com a equipe.
+
+Ao adicionar uma funcionalidade, inclua pelo menos um teste em `tests/`.
+
+## 4. Estilo do código
+
+- Nomes e comentários em **português**, seguindo os termos da tese (μ, λ, CNAPa, NC, LE...).
+- Toda classe e toda função pública devem ter uma docstring explicando **o que faz e por quê**.
+- Parâmetros ajustáveis ficam em `configuracao.py` (algoritmo) ou `tema.py` (aparência), nunca soltos no código.
+- Mensagens de commit no formato `area: o que mudou` (ex.: `interface: corrige botão Parar`).
