@@ -48,7 +48,6 @@ IC-Robo/
 ├── legado/                                                       # Versões antigas, só para consulta (ver legado/README.md)
 │   ├── primeira_versao/                                           #   Primeiro simulador (antes na raiz de src/)
 │   ├── Versões iniciais/v1..v9/                                   #   Evolução versão a versão
-│   ├── copias_v1_a_v7/                                            #   Cópias duplicadas antigas (src/v1..v7, v2.rar)
 │   └── Refaturado/                                                #   Bloco 1 (referência do ic_robo) e robo_refatorado
 └── docs/
     ├── Resumo_Teorico_e_Glossario.md                             # Síntese teórica, glossário técnico e arquitetura POO do robô

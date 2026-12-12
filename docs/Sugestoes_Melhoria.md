@@ -104,13 +104,16 @@ interface gráfica) e compara cada decisão e cada linha do registro.
 > **Feito:** todo o código antigo foi movido para [`legado/`](../legado/README.md).
 > Agora `src/` contém apenas a versão atual (`main.py` + `ic_robo/`).
 
-- **Versões duplicadas (agora em `legado/`):** as antigas `src/v1..v7`
-  (hoje `legado/copias_v1_a_v7/`) e `Versões iniciais/v1..v9` repetem o mesmo
-  código e estão **desalinhadas**: a `v7` das cópias é igual à `v6` de
-  `Versões iniciais`, e o `robo_paraconsistente.py` da v3 é idêntico ao da v4.
-  Há ainda um `v2.rar` (binário). **Sugestão:** marcar cada versão com uma
-  *tag* do Git (`git tag v3 <commit>`) e apagar as cópias, já que o histórico
-  guarda tudo.
+- ~~**Versões duplicadas**~~ **(feito, issue #16):** as antigas `src/v1..v7`
+  e o `v2.rar` foram removidos. Antes disso, cada arquivo foi comparado com
+  `Versões iniciais/`, e todos existiam lá, idênticos. Correção do que estava
+  escrito antes: a `v7` das cópias juntava a interface da v7 com o
+  `robo_paraconsistente.py` da v6. O estado anterior à limpeza está guardado
+  na tag `legado-completo`.
+
+  Observação: como as versões v1..v9 foram criadas juntas, em um mesmo
+  commit, não existe um commit próprio de cada versão para receber uma tag.
+  Por isso a pasta `Versões iniciais/` foi mantida.
 - **`legado/Refaturado/robo_refatorado/` não é equivalente ao Bloco 1:**
   - o `Ambiente` não tem limites, então o robô pode sair do plano;
   - o planejador para no primeiro grupo de direções com candidato, e isso muda as decisões;
