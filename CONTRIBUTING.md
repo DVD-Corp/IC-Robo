@@ -29,6 +29,9 @@ git merge master                     # resolva conflitos, se houver
 
 Regras:
 
+- **Toda tarefa é uma issue no [Project #3](https://github.com/orgs/DVD-Corp/projects/3).** Atribua a issue a você e mova o card para *In Progress* ao começar.
+- **Ligue o PR à issue**: escreva `Closes #N` na descrição do PR. No merge, a issue fecha e o card vai para *Done* sozinho.
+- **Os testes rodam sozinhos no PR** (GitHub Actions). Só peça revisão quando estiverem ✅.
 - **Nunca faça commit direto na `master`.** Tudo entra por PR, com ao menos uma revisão de outro colega.
 - **PRs pequenos e com um único assunto**, porque são mais fáceis de revisar e geram menos conflitos.
 - **Não crie pastas de versão** (`v1/`, `v2/`, `copia/`...). O Git já guarda as versões. Para marcar uma versão importante, use uma tag: `git tag v1.0 && git push --tags`.
@@ -67,7 +70,22 @@ python -m unittest discover -s tests
 
 Ao adicionar uma funcionalidade, inclua pelo menos um teste em `tests/`.
 
-## 4. Estilo do código
+## 4. Publicar uma versão (Release com .exe)
+
+Com a `master` atualizada e os testes passando:
+
+```bash
+git checkout master
+git pull
+git tag v1.0.0          # siga MAIOR.MENOR.CORREÇÃO
+git push origin v1.0.0
+```
+
+O workflow `.github/workflows/release.yml` roda os testes, gera o `IC-Robo.exe`
+com PyInstaller e publica tudo na aba **Releases**. O progresso aparece na aba
+**Actions**.
+
+## 5. Estilo do código
 
 - Nomes e comentários em **português**, seguindo os termos da tese (μ, λ, CNAPa, NC, LE...).
 - Toda classe e toda função pública devem ter uma docstring explicando **o que faz e por quê**.

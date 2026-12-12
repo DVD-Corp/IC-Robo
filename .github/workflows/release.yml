@@ -1,0 +1,39 @@
+# Gera o executável do simulador e publica uma Release no GitHub.
+#
+# Como usar (na master atualizada):
+#     git tag v1.0.0
+#     git push origin v1.0.0
+#
+# Em poucos minutos o IC-Robo.exe aparece na aba "Releases" do repositório.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write         # necessário para criar a Release
+
+jobs:
+  executavel-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      # Não publica uma versão quebrada: os testes precisam passar antes.
+      - name: Testes
+        run: python -m unittest discover -s tests
+
+      - name: Gerar IC-Robo.exe
+        run: |
+          python -m pip install --upgrade pip pyinstaller
+          pyinstaller --onefile --windowed --name IC-Robo --paths src src/main.py
+
+      - name: Publicar Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" dist/IC-Robo.exe --title "IC-Robo ${{ github.ref_name }}" --generate-notes

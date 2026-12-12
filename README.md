@@ -143,7 +143,7 @@ flowchart LR
 
 O simulador gráfico 2D utiliza apenas a biblioteca padrão `tkinter` do Python 3 (sem dependências externas).
 
-Requer **Python 3.9+**.
+Requer **Python 3.10+**.
 
 ```bash
 python src/main.py             # interface gráfica
@@ -158,7 +158,15 @@ O exemplo "taça" (botão **Exemplo: taça (loop)**) e o arquivo `src/obstaculos
 python -m unittest discover -s tests
 ```
 
-Os testes incluem uma verificação de **equivalência com o Bloco 1**, que garante que a versão modular toma exatamente as mesmas decisões da versão de referência.
+Os testes incluem uma verificação de **equivalência com o Bloco 1**, que garante que a versão modular toma exatamente as mesmas decisões da versão de referência. Eles também rodam automaticamente (GitHub Actions) em cada Pull Request.
+
+### Executável para Windows (sem instalar Python)
+
+Baixe o `IC-Robo.exe` na aba [Releases](https://github.com/DVD-Corp/IC-Robo/releases). Para publicar uma nova versão, veja a seção "Publicar uma versão" do [CONTRIBUTING.md](CONTRIBUTING.md).
+
+### Acompanhamento
+
+As tarefas ficam no [GitHub Project #3](https://github.com/orgs/DVD-Corp/projects/3).
 
 ### Como contribuir
 
