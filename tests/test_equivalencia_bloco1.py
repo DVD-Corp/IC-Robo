@@ -1,6 +1,6 @@
 """Garante que o pacote ic_robo se comporta EXATAMENTE como o "Bloco 1".
 
-O Bloco 1 (src/Refaturado/Bloco 1/) é a versão de referência da qual o
+O Bloco 1 (legado/Refaturado/Bloco 1/) é a versão de referência da qual o
 pacote foi extraído. Estes testes rodam as duas versões nos mesmos cenários
 aleatórios e comparam decisão por decisão. Se um teste falhar depois de uma
 mudança proposital no algoritmo, atualize/remova este arquivo
@@ -17,7 +17,7 @@ import unittest
 
 import contexto
 
-PASTA_BLOCO1 = contexto.SRC / "Refaturado" / "Bloco 1"
+PASTA_BLOCO1 = contexto.RAIZ / "legado" / "Refaturado" / "Bloco 1"
 
 if PASTA_BLOCO1.exists():
     sys.path.insert(0, str(PASTA_BLOCO1))

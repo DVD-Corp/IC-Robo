@@ -41,12 +41,13 @@ IC-Robo/
 │   │   │   └── relatorios.py                                      #     Textos explicativos (console e GUI)
 │   │   ├── console/app.py                                         #   Versão de terminal
 │   │   └── interface/                                             #   Versão gráfica (janela, plano, painel, tema)
-│   ├── obstaculos.json                                            # Exemplo de arquivo de obstáculos para importar
-│   ├── Refaturado/Bloco 1/                                        # Versão de referência (monolítica) do ic_robo
-│   ├── Versões iniciais/ e v1..v7/                                # Histórico de versões (ver docs/Sugestoes_Melhoria.md)
-│   ├── interface_robo.py                                          # (legado) Interface antiga
-│   └── robo_paraconsistente.py                                    # (legado) Planejador antigo
+│   └── obstaculos.json                                            # Exemplo de arquivo de obstáculos para importar
 ├── tests/                                                        # Testes automáticos (unittest, sem dependências)
+├── legado/                                                       # Versões antigas, só para consulta (ver legado/README.md)
+│   ├── primeira_versao/                                           #   Primeiro simulador (antes na raiz de src/)
+│   ├── Versões iniciais/v1..v9/                                   #   Evolução versão a versão
+│   ├── copias_v1_a_v7/                                            #   Cópias duplicadas antigas (src/v1..v7, v2.rar)
+│   └── Refaturado/                                                #   Bloco 1 (referência do ic_robo) e robo_refatorado
 └── docs/
     ├── Resumo_Teorico_e_Glossario.md                             # Síntese teórica, glossário técnico e arquitetura POO do robô
     ├── Sugestoes_Melhoria.md                                     # Revisão do código, bugs, pontos teóricos e próximos passos
@@ -73,7 +74,7 @@ IC-Robo/
 | [`src/ic_robo/nucleo/`](src/ic_robo/nucleo/) | **Motor de Navegação Paraconsistente (modular):** ambiente, robô, CNAPa/CNAPmax, planejador, simulação passo a passo e reconstrução da rota em ciclos. Não depende de interface gráfica. |
 | [`src/ic_robo/interface/`](src/ic_robo/interface/) | **Interface Gráfica do Simulador (Tkinter):** plano cartesiano, painel de cálculos, obstáculos por clique/JSON e animação dos movimentos. |
 | [`src/ic_robo/console/`](src/ic_robo/console/) | **Versão de terminal:** entrada por teclado e mapa em texto. |
-| [`src/interface_robo.py`](src/interface_robo.py) / [`src/robo_paraconsistente.py`](src/robo_paraconsistente.py) | **(Legado)** Primeira versão do simulador, mantida para consulta. |
+| [`legado/`](legado/) | **(Legado)** Todas as versões anteriores do simulador, mantidas apenas para consulta. |
 
 ### 2. Fundamentação Teórica (`docs/fundamentacao-teorica/`)
 

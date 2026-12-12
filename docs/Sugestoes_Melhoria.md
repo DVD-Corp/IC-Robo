@@ -101,22 +101,25 @@ interface gráfica) e compara cada decisão e cada linha do registro.
 
 ## 6. Organização do repositório
 
-- **Versões duplicadas:** as pastas `src/v1..v7` e `src/Versões iniciais/v1..v9`
-  repetem o mesmo código, e estão **desalinhadas**: `src/v7` é igual a
-  `Versões iniciais/v6`, e o `robo_paraconsistente.py` da v3 é idêntico ao da
-  v4. Há ainda um `src/v2.rar` (binário). **Sugestão:** apagar as cópias e
-  marcar cada versão com uma *tag* do Git (`git tag v3 <commit>`). O histórico
-  já guarda tudo.
-- **`src/Refaturado/robo_refatorado/` não é equivalente ao Bloco 1:**
+> **Feito:** todo o código antigo foi movido para [`legado/`](../legado/README.md).
+> Agora `src/` contém apenas a versão atual (`main.py` + `ic_robo/`).
+
+- **Versões duplicadas (agora em `legado/`):** as antigas `src/v1..v7`
+  (hoje `legado/copias_v1_a_v7/`) e `Versões iniciais/v1..v9` repetem o mesmo
+  código e estão **desalinhadas**: a `v7` das cópias é igual à `v6` de
+  `Versões iniciais`, e o `robo_paraconsistente.py` da v3 é idêntico ao da v4.
+  Há ainda um `v2.rar` (binário). **Sugestão:** marcar cada versão com uma
+  *tag* do Git (`git tag v3 <commit>`) e apagar as cópias, já que o histórico
+  guarda tudo.
+- **`legado/Refaturado/robo_refatorado/` não é equivalente ao Bloco 1:**
   - o `Ambiente` não tem limites, então o robô pode sair do plano;
   - o planejador para no primeiro grupo de direções com candidato, e isso muda as decisões;
   - o README tem erros de digitação.
 
   **Sugestão:** substituí-lo pelo `ic_robo`.
-- **`src/interface_robo.py` e `src/robo_paraconsistente.py` (na raiz de
-  `src/`)** são a versão antiga (≈ v1), e o README da `master` ainda aponta
-  para eles. Depois que a equipe aprovar o `ic_robo`, eles podem ser
-  substituídos.
+- **Primeira versão** (`interface_robo.py` e `robo_paraconsistente.py`, antes
+  na raiz de `src/`, ≈ v1): foi movida para `legado/primeira_versao/`, e o
+  README agora aponta para `src/main.py`.
 - **Branches `copilot/*`:** já foram mescladas e podem ser apagadas.
 - **Versão do Python:** documente a versão mínima (o pacote usa
   `dataclasses`, então Python ≥ 3.9). Os testes foram feitos com Python 3.14.
