@@ -1,0 +1,36 @@
+# Roda os testes automaticamente em cada push e Pull Request.
+# O resultado (✅/❌) aparece no próprio PR, antes da revisão.
+name: Testes
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:      # permite rodar manualmente pela aba "Actions"
+
+jobs:
+  testes:
+    name: Python ${{ matrix.python }} / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.9", "3.13"]   # versão mínima suportada e uma recente
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      # No Linux não há tela; o xvfb cria uma tela virtual para os testes
+      # que abrem a interface Tkinter (sem ela, esses testes seriam pulados).
+      - name: Testes (Linux)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a python -m unittest discover -s tests -v
+
+      - name: Testes (Windows)
+        if: runner.os == 'Windows'
+        run: python -m unittest discover -s tests -v
