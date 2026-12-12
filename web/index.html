@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IC-Robo — Simulador com Lógica Paraconsistente</title>
+  <meta name="description" content="Simulador de navegação de robô móvel com Lógica Paraconsistente Anotada Evidencial Eτ, rodando no navegador.">
+  <link rel="stylesheet" href="estilo.css">
+  <!-- Pyodide: o interpretador Python compilado para rodar no navegador. -->
+  <script src="https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pyodide.js"></script>
+</head>
+<body>
+  <!-- Tela de carregamento: o Pyodide (~10 MB) é baixado na primeira visita. -->
+  <div id="carregando">
+    <div class="caixa-carregando">
+      <div class="girando" aria-hidden="true"></div>
+      <p id="texto-carregando">Carregando o Python no navegador…</p>
+      <p class="dica">Na primeira visita isso leva alguns segundos.</p>
+    </div>
+  </div>
+
+  <main id="app">
+    <section id="area-plano">
+      <canvas id="plano" aria-label="Plano cartesiano do simulador"></canvas>
+      <div id="registro-quadro">
+        <h2>Cálculos das células (CNAPmax / CNAPa)</h2>
+        <div id="registro" role="log"></div>
+      </div>
+    </section>
+
+    <aside id="painel">
+      <form id="coordenadas" class="grade-coordenadas" autocomplete="off">
+        <label>Xo: <input id="xo" inputmode="numeric"></label>
+        <label>Yo: <input id="yo" inputmode="numeric"></label>
+        <label>Xd: <input id="xd" inputmode="numeric"></label>
+        <label>Yd: <input id="yd" inputmode="numeric"></label>
+        <button type="submit" hidden></button>
+      </form>
+
+      <button id="executar" class="principal">▶&nbsp; Executar</button>
+      <button id="parar">■&nbsp; Parar</button>
+      <button id="resetar">↻&nbsp; Resetar</button>
+
+      <fieldset>
+        <legend>Obstáculos</legend>
+        <p class="dica">Clique no plano para marcar/desmarcar, ou informe as coordenadas:</p>
+        <form id="form-obstaculo" class="linha-obstaculo" autocomplete="off">
+          <label>X: <input id="ox" inputmode="numeric"></label>
+          <label>Y: <input id="oy" inputmode="numeric"></label>
+          <button type="submit" hidden></button>
+        </form>
+        <div class="dupla">
+          <button id="adicionar">+ Adicionar</button>
+          <button id="remover">- Remover</button>
+        </div>
+        <button id="limpar">Limpar todos os obstáculos</button>
+        <button id="exemplo">Exemplo: taça (loop)</button>
+        <div class="dupla">
+          <button id="importar">Importar</button>
+          <button id="exportar">Exportar</button>
+        </div>
+        <input id="arquivo" type="file" accept=".json,application/json" hidden>
+      </fieldset>
+
+      <fieldset>
+        <legend>Informações do Robô</legend>
+        <div class="info"><span>Posição de origem:</span><output id="rotulo-origem"></output></div>
+        <div class="info"><span>Posição de destino:</span><output id="rotulo-destino"></output></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Legenda</legend>
+        <ul class="legenda">
+          <li><i class="ic quadrado robo"></i>Robô</li>
+          <li><i class="ic ponto"></i>Célula disponível</li>
+          <li><i class="ic ponto-g"></i>Rastro percorrido</li>
+          <li><i class="ic quadrado obstaculo"></i>Obstáculo</li>
+          <li><i class="ic anel livre"></i>Célula lida: livre</li>
+          <li><i class="ic anel bloqueada"></i>Célula lida: bloqueada</li>
+        </ul>
+      </fieldset>
+
+      <p class="rodape">
+        Mesmo código Python da versão desktop, executado com
+        <a href="https://pyodide.org" target="_blank" rel="noopener">Pyodide</a>.<br>
+        <a href="https://github.com/DVD-Corp/IC-Robo" target="_blank" rel="noopener">Código no GitHub</a> ·
+        <a href="https://github.com/DVD-Corp/IC-Robo/releases/latest" target="_blank" rel="noopener">Baixar .exe</a>
+      </p>
+    </aside>
+  </main>
+
+  <div id="status" role="status">Carregando…</div>
+
+  <script src="app.js"></script>
+</body>
+</html>
