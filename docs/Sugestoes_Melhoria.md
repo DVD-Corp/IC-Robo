@@ -120,6 +120,7 @@ interface gráfica) e compara cada decisão e cada linha do registro.
 - **Primeira versão** (`interface_robo.py` e `robo_paraconsistente.py`, antes
   na raiz de `src/`, ≈ v1): foi movida para `legado/primeira_versao/`, e o
   README agora aponta para `src/main.py`.
-- **Branches `copilot/*`:** já foram mescladas e podem ser apagadas.
-- **Versão do Python:** documente a versão mínima (o pacote usa
-  `dataclasses`, então Python ≥ 3.9). Os testes foram feitos com Python 3.14.
+- **Branches `copilot/*`:** ~~já foram mescladas e podem ser apagadas~~ (feito).
+- **Versão do Python:** a versão mínima suportada é a **3.10**. O CI testa as
+  versões 3.10 e 3.13 no Windows e no Linux. A 3.9 já não tem suporte e nem
+  está disponível nos runners Linux do GitHub.

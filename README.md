@@ -143,7 +143,7 @@ flowchart LR
 
 O simulador gráfico 2D utiliza apenas a biblioteca padrão `tkinter` do Python 3 (sem dependências externas).
 
-Requer **Python 3.9+**.
+Requer **Python 3.10+**.
 
 ```bash
 python src/main.py             # interface gráfica
