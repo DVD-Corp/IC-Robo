@@ -1,0 +1,53 @@
+# Publica a versão web do simulador no GitHub Pages a cada merge na master.
+# Endereço: https://dvd-corp.github.io/IC-Robo/
+#
+# Prévia local (sem publicar):
+#     python web/montar_site.py
+#     python -m http.server -d _site 8000     -> http://localhost:8000
+name: Site
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:      # permite republicar manualmente pela aba "Actions"
+
+permissions:
+  contents: read
+  pages: write            # publicar no GitHub Pages
+  id-token: write         # exigido pelo deploy-pages
+
+# Uma publicação por vez; uma nova cancela a anterior ainda em andamento.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  montar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      # Não publica um site quebrado: os testes (inclusive os da web) precisam passar.
+      - name: Testes
+        run: xvfb-run -a python -m unittest discover -s tests
+
+      - name: Montar o site
+        run: python web/montar_site.py _site
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  publicar:
+    needs: montar
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

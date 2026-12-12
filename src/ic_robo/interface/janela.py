@@ -1,26 +1,21 @@
 """Janela principal do simulador (Tkinter).
 
-Responsabilidades desta classe:
+Responsabilidades desta classe (apenas APRESENTAÇÃO):
   * montar o painel lateral (coordenadas, botões, obstáculos, legenda);
-  * ler/validar o que o usuário digita;
-  * animar a simulação chamando o núcleo a cada ATRASO_MS;
-  * exibir resultados no PlanoCartesiano e no PainelRegistro.
+  * repassar cada clique/botão para a SessaoSimulacao;
+  * mostrar o que a sessão devolve (registro, status, avisos);
+  * redesenhar o PlanoCartesiano e agendar o próximo passo (ATRASO_MS).
 
-Ela NÃO decide movimentos: isso é feito por ic_robo.nucleo (Simulacao e
-ReconstrucaoPorCiclos). Para mudar o algoritmo, altere o núcleo.
+A lógica de controle (validação, passos, ciclos, resumo) fica em
+ic_robo/sessao.py e é a MESMA usada pela versão web (web/ponte.py).
 """
 
 import tkinter as tk
 from tkinter import filedialog, messagebox
 
 from ..nucleo import cenarios
-from ..nucleo.ambiente import Ambiente
-from ..nucleo.configuracao import LE, LIMITE_PLANO, LIMITE_REPETICOES
-from ..nucleo.movimentos import NOMES
-from ..nucleo.reconstrucao import CONCLUIDO, ERRO, ReconstrucaoPorCiclos
-from ..nucleo.relatorios import explicar_desvio, formatar_analises
-from ..nucleo.simulacao import (BLOQUEADO, LIMITE_PASSOS, LOOP_INFINITO, PRESO,
-                                RETROCESSO, SEM_CAMINHO)
+from ..nucleo.configuracao import LE, LIMITE_PLANO
+from ..sessao import Aviso, SessaoSimulacao
 from . import componentes as ui
 from .painel_registro import PainelRegistro
 from .plano_cartesiano import PlanoCartesiano
@@ -32,7 +27,7 @@ FILTRO_JSON = [("Arquivo JSON", "*.json"), ("Todos os arquivos", "*.*")]
 
 
 class InterfaceRobo:
-    """Monta e controla a interface gráfica do simulador."""
+    """Monta a janela e liga os widgets à SessaoSimulacao."""
 
     def __init__(self, root: tk.Tk, limite=LIMITE_PLANO):
         self.root = root
@@ -42,34 +37,30 @@ class InterfaceRobo:
         root.configure(bg=COR_FUNDO)
 
         self.limite = limite
-        self.ambiente = Ambiente(limite=limite)
-
-        # Estado da execução atual.
-        self.reconstrucao = None   # ReconstrucaoPorCiclos (None = nada rodando)
-        self.executando = False
-        self.job = None            # id do root.after() agendado
-        self.n_desvios = 0
-        self.n_retro = 0
-
-        # Estado do que está desenhado na tela.
-        self.robo_pos = (0, 0)
-        self.trilha = []
-        self.destino = None
-        self.origem = None
-        self.analises_passo = []
+        self.sessao = SessaoSimulacao(limite)
+        self.job = None  # id do root.after() agendado
 
         self._criar_widgets()
         self.desenhar()
 
     # ------------------------------------------------------------ atalhos
+    # Mantidos para quem já usava estes atributos (ex.: testes).
 
     @property
-    def simulacao(self):
-        return self.reconstrucao.simulacao if self.reconstrucao else None
+    def ambiente(self):
+        return self.sessao.ambiente
 
     @property
-    def robo(self):
-        return self.simulacao.robo if self.simulacao else None
+    def trilha(self):
+        return self.sessao.trilha
+
+    @property
+    def robo_pos(self):
+        return self.sessao.robo_pos
+
+    @property
+    def executando(self):
+        return self.sessao.executando
 
     # ------------------------------------------------------------- widgets
 
@@ -188,78 +179,76 @@ class InterfaceRobo:
             tk.Label(leg, text=rotulo, bg=COR_FUNDO, font=(FONTE, 9)
                      ).grid(row=i, column=1, sticky="w")
 
-    # ------------------------------------------------------------- utilidades
+    # ------------------------------------------------------------- exibição
 
     def desenhar(self):
-        self.plano.desenhar(self.ambiente, self.trilha, self.analises_passo,
-                            self.destino, self.robo_pos, LE)
+        s = self.sessao
+        self.plano.desenhar(s.ambiente, s.trilha, s.analises_passo, s.destino, s.robo_pos, LE)
 
     def _msg(self, texto):
         """Atualiza a barra de status."""
         self.status.config(text=texto)
 
-    def _log(self, texto, etiqueta=None):
-        self.registro.escrever(texto, etiqueta)
+    def _aplicar(self, atualizacao):
+        """Mostra uma Atualizacao da sessão e agenda o próximo passo, se houver."""
+        if atualizacao.limpar_registro:
+            self.registro.limpar()
+        if atualizacao.linhas:
+            self.registro.escrever_linhas(atualizacao.linhas)
+        self.v_origem.set(self.sessao.rotulo_origem)
+        self.v_destino.set(self.sessao.rotulo_destino)
+        self.desenhar()
+        if atualizacao.status is not None:
+            self._msg(atualizacao.status)
+        self.job = (self.root.after(ATRASO_MS, self._passo)
+                    if atualizacao.continuar else None)
+
+    @staticmethod
+    def _avisar(aviso):
+        messagebox.showwarning(aviso.titulo, aviso.mensagem)
 
     def _ler_xy(self, ex, ey):
-        """Lê um par de coordenadas dos campos. Retorna None se inválido."""
         try:
-            x, y = int(ex.get()), int(ey.get())
-        except ValueError:
-            messagebox.showwarning("Dados inválidos", "Informe X e Y como números inteiros.")
+            return self.sessao.ler_coordenada(ex.get(), ey.get())
+        except Aviso as aviso:
+            self._avisar(aviso)
             return None
-        if not self.ambiente.posicao_valida((x, y)):
-            messagebox.showwarning("Fora do plano",
-                                   f"Use valores entre -{self.limite} e {self.limite}.")
-            return None
-        return x, y
 
     # ------------------------------------------------------------- obstáculos
 
     def _clique_plano(self, posicao):
         """Clique no plano: marca/desmarca obstáculo na célula."""
-        # Não altera o ambiente durante a execução (mudaria a simulação no meio).
-        if self.executando:
-            return
-        if not self.ambiente.posicao_valida(posicao) or posicao in (self.robo_pos, self.destino):
-            return
-        self.ambiente.alternar_obstaculo(posicao)
-        self.desenhar()
+        if self.sessao.alternar_obstaculo(posicao):
+            self.desenhar()
 
     def adicionar_obstaculo(self):
         p = self._ler_xy(self.e_ox, self.e_oy)
         if p is None:
             return
-        if p in (self.robo_pos, self.destino):
-            messagebox.showwarning("Posição ocupada", "O robô ou o destino está nessa célula.")
+        try:
+            self.sessao.adicionar_obstaculo(p)
+        except Aviso as aviso:
+            self._avisar(aviso)
             return
-        self.ambiente.adicionar_obstaculo(p)
         self.desenhar()
 
     def remover_obstaculo(self):
         p = self._ler_xy(self.e_ox, self.e_oy)
         if p is not None:
-            self.ambiente.remover_obstaculo(p)
+            self.sessao.remover_obstaculo(p)
             self.desenhar()
 
     def limpar_obstaculos(self):
-        self.ambiente.obstaculos.clear()
-        self.desenhar()
-        self._msg("Obstáculos removidos.")
+        self._aplicar(self.sessao.limpar_obstaculos())
 
     def carregar_exemplo(self):
         """Carrega o cenário da taça (beco sem saída)."""
-        if self.executando:
+        exemplo = self.sessao.carregar_exemplo()
+        if exemplo is None:
             return
-        exemplo = cenarios.EXEMPLO_TACA
-        self.ambiente.substituir_obstaculos(exemplo["obstaculos"])
         valores = (*exemplo["origem"], *exemplo["destino"])
         for entrada, valor in zip(self._campos_coordenadas, valores):
             ui.preencher(entrada, valor)
-        self.robo_pos = self.origem = exemplo["origem"]
-        self.destino = exemplo["destino"]
-        self.trilha = []
-        self.analises_passo = []
         self.registro.limpar()
         self.desenhar()
         self._msg("Exemplo carregado. Clique em Executar.")
@@ -284,263 +273,64 @@ class InterfaceRobo:
             return
         try:
             novos = cenarios.carregar_obstaculos(caminho, self.limite)
-        except cenarios.ErroCenario as erro:
+            atualizacao = self.sessao.substituir_obstaculos(novos, self._posicoes_digitadas())
+        except (cenarios.ErroCenario, Aviso) as erro:
             messagebox.showerror(erro.titulo, erro.mensagem)
             return
-
-        conflito = novos & self._posicoes_reservadas()
-        if conflito:
-            messagebox.showerror(
-                "Posição ocupada",
-                "O arquivo contém obstáculo sobre uma origem, destino ou posição do robô: "
-                + ", ".join(map(str, sorted(conflito))))
-            return
-
-        self.ambiente.substituir_obstaculos(novos)
-        self.desenhar()
-        self._msg(f"{len(novos)} obstáculo(s) importado(s).")
+        self._aplicar(atualizacao)
         messagebox.showinfo("Importação concluída",
                             f"{len(novos)} obstáculo(s) importado(s).\n"
                             "A lista anterior foi substituída.")
 
-    def _posicoes_reservadas(self):
-        """Origem/destino digitados e posição atual do robô (não podem ter obstáculo)."""
-        reservadas = set()
+    def _posicoes_digitadas(self):
+        """Origem e destino digitados nos campos (ignora campos inválidos)."""
+        posicoes = []
         for ex, ey in ((self.e_xo, self.e_yo), (self.e_xd, self.e_yd)):
             try:
-                reservadas.add((int(ex.get()), int(ey.get())))
+                posicoes.append((int(ex.get()), int(ey.get())))
             except ValueError:
                 pass
-        if self.destino is not None:
-            reservadas.add(self.destino)
-            reservadas.add(self.robo_pos)
-        return reservadas
+        return posicoes
 
     # --------------------------------------------------------------- execução
 
-    def _validar_entrada(self):
-        """Lê Xo, Yo, Xd, Yd. Retorna (origem, destino) ou None se inválido."""
-        try:
-            xo, yo, xd, yd = (int(e.get()) for e in self._campos_coordenadas)
-        except ValueError:
-            messagebox.showwarning("Dados inválidos",
-                                   "Informe Xo, Yo, Xd e Yd como números inteiros.")
-            return None
-        if any(abs(v) > self.limite for v in (xo, yo, xd, yd)):
-            messagebox.showwarning("Fora do plano",
-                                   f"Use valores entre -{self.limite} e {self.limite}.")
-            return None
-        if (xo, yo) in self.ambiente.obstaculos:
-            messagebox.showwarning("Obstáculo",
-                                   f"A origem ({xo}, {yo}) está sobre um obstáculo.\n"
-                                   "Remova o obstáculo dessa célula ou mude a origem.")
-            return None
-        if (xd, yd) in self.ambiente.obstaculos:
-            messagebox.showwarning("Obstáculo",
-                                   f"O destino ({xd}, {yd}) está sobre um obstáculo.\n"
-                                   "O robô só desvia de obstáculos que estão no caminho; "
-                                   "ele não consegue chegar numa célula ocupada.")
-            return None
-        if (xo, yo) == (xd, yd):
-            self._msg("O robô já está no destino.")
-            return None
-        return (xo, yo), (xd, yd)
-
     def executar(self):
-        """Valida os pontos e inicia a simulação em ciclos."""
-        if self.executando:
+        """Botão Executar: valida os pontos e inicia a simulação em ciclos."""
+        try:
+            atualizacao = self.sessao.iniciar(*(e.get() for e in self._campos_coordenadas))
+        except Aviso as aviso:
+            self._avisar(aviso)
             return
-        entrada = self._validar_entrada()
-        if entrada is None:
-            return
-        origem, destino = entrada
+        if atualizacao.continuar:
+            # Primeiro passo imediato, como na versão original.
+            self._aplicar_sem_agendar(atualizacao)
+            self._passo()
+        else:
+            self._aplicar(atualizacao)
 
-        self.origem, self.destino = origem, destino
-        self.robo_pos = origem
-        self.trilha = [origem]
-        self.v_origem.set(f"({origem[0]}, {origem[1]})")
-        self.v_destino.set(f"({destino[0]}, {destino[1]})")
-
-        self.reconstrucao = ReconstrucaoPorCiclos(self.ambiente, origem, destino)
-        self.analises_passo = []
-        self.n_desvios = 0
-        self.n_retro = 0
-
-        self.registro.limpar()
-        self._log("Modo: Planejamento normal em loop: ao concluir cada rota, o último "
-                  "movimento é subtraído das coordenadas do destino para criar o "
-                  "próximo cenário.\n", "info")
-        self._log(f"\n===== CICLO 1 | destino atual: {destino} =====\n", "passo")
-        self.executando = True
-        self._msg("Executando...")
-        self.desenhar()
-        self._passo()
-
-    def _agendar_passo(self):
-        self.job = self.root.after(ATRASO_MS, self._passo)
+    def _aplicar_sem_agendar(self, atualizacao):
+        atualizacao.continuar = False
+        self._aplicar(atualizacao)
 
     def _passo(self):
-        """Uma iteração da animação: avança a simulação e atualiza a tela."""
-        if self.simulacao.chegou:
-            self._fim_de_ciclo()
-            return
-
-        resultado = self.simulacao.passo()
-        if resultado.tipo == LIMITE_PASSOS:
-            self._encerrar("Limite de passos atingido.")
-            return
-
-        ideal = resultado.ideal
-        self._log(f"\nPASSO {resultado.numero} | posição {resultado.posicao_anterior} → "
-                  f"destino {self.destino} | movimento ideal: {ideal} ({NOMES[ideal]})\n",
-                  "passo")
-        self.analises_passo = resultado.analises
-        self.registro.escrever_linhas(formatar_analises(resultado.analises))
-
-        if resultado.tipo == SEM_CAMINHO:
-            self._log("\n>> Não existe caminho disponível.\n", "bloq")
-            self._encerrar("Não existe caminho disponível. Robô parado.")
-            return
-
-        if resultado.tipo in (PRESO, LOOP_INFINITO):
-            self._mostrar_preso(resultado)
-            return
-
-        self._explicar_decisao(resultado)
-
-        if resultado.tipo == BLOQUEADO:
-            self._log("\n>> Movimento bloqueado. Robô parado.\n", "bloq")
-            self._encerrar("Movimento bloqueado. Robô parado.")
-            return
-
-        robo = self.robo
-        movimento = resultado.movimento
-        acao = ("Beco sem saída, retrocedendo" if resultado.tipo == RETROCESSO
-                else "Movimento")
-        self.robo_pos = robo.posicao
-        self.trilha = list(robo.historico)
-        self._msg(f"Passo {resultado.numero}: {acao} {movimento} - {NOMES[movimento]}"
-                  f" → ({robo.x}, {robo.y})")
-        self.desenhar()
-        self._agendar_passo()
-
-    def _explicar_decisao(self, resultado):
-        """Escreve no registro por que o robô avançou, desviou ou recuou."""
-        decisao = resultado.decisao
-        movimento = decisao["movimento"]
-        if decisao["tipo"] == RETROCESSO:
-            self.n_retro += 1
-            if resultado.retorno_origem:
-                self._log("\n>> BECO SEM SAÍDA: retorno único à origem iniciado. "
-                          f"Retrocedendo para {decisao['proxima']}.\n", "desvio")
-            else:
-                self._log("\n>> BECO SEM SAÍDA: retrocedendo pelo caminho percorrido "
-                          f"para {decisao['proxima']}.\n", "desvio")
-        elif movimento != resultado.ideal:
-            self.n_desvios += 1
-            self._log(explicar_desvio(self.simulacao.planejador, decisao,
-                                      resultado.ideal, resultado.analises), "desvio")
-        else:
-            self._log(f"\n>> Caminho livre: movimento {movimento} - {NOMES[movimento]}\n",
-                      "livre")
-
-    def _mostrar_preso(self, resultado):
-        robo = self.robo
-        self._log("\n>> ROBÔ PRESO: nenhuma direção disponível e não há mais "
-                  "células anteriores para retroceder. Repetindo a análise "
-                  f"({resultado.repeticoes}/{LIMITE_REPETICOES}).\n", "bloq")
-        self.robo_pos = robo.posicao
-        self.trilha = list(robo.historico)
-        self._msg(f"Passo {resultado.numero}: robô preso em {robo.posicao}; "
-                  f"repetindo a análise ({resultado.repeticoes}/{LIMITE_REPETICOES})")
-        self.desenhar()
-        if resultado.tipo == LOOP_INFINITO:
-            self._log("\n>> LOOP INFINITO: a análise não muda mais; o robô repetiria "
-                      "este passo para sempre.\n", "bloq")
-            self._encerrar(f"LOOP INFINITO: robô preso em {robo.posicao}.")
-            return
-        self._agendar_passo()
-
-    def _fim_de_ciclo(self):
-        """O robô chegou ao destino do ciclo: consolida e decide o próximo passo."""
-        rec = self.reconstrucao
-        resultado = rec.concluir_ciclo()
-        if resultado.registro:
-            self._log(resultado.registro, "info")
-
-        if resultado.status == ERRO:
-            self._encerrar(resultado.mensagem)
-            return
-
-        if resultado.status == CONCLUIDO:
-            # Mostra a rota consolidada, não o último percurso isolado.
-            self.destino = rec.destino_inicial
-            self.v_destino.set(f"({self.destino[0]}, {self.destino[1]})")
-            self.trilha = list(rec.rota_final)
-            self.robo_pos = rec.destino_inicial
-            self._encerrar(resultado.mensagem)
-            return
-
-        # Novo ciclo: robô volta à origem com o novo destino.
-        self.destino = rec.destino
-        self.v_destino.set(f"({self.destino[0]}, {self.destino[1]})")
-        self.robo_pos = rec.origem
-        self.trilha = [rec.origem]
-        self._log(f"\n===== CICLO {rec.ciclo} | novo destino: {self.destino} =====\n", "passo")
-        self.desenhar()
-        self._agendar_passo()
-
-    # ---------------------------------------------------------- finalização
-
-    def _resumo(self, titulo):
-        """Resumo final no registro: rota consolidada e estatísticas."""
-        rec = self.reconstrucao
-        self._log(f"\n===== {titulo} =====\n", "passo")
-        total = (len(rec.sequencia_final) if rec.sequencia_final
-                 else len(self.robo.historico) - 1)
-        self._log(f"Movimentos da rota final: {total} | "
-                  f"desvios/retrocessos (todos os ciclos): {self.n_desvios}/{self.n_retro}\n",
-                  "mov")
-        self._log(f"Ciclos concluídos/iniciados: {rec.ciclo}\n")
-        self._log("Últimos movimentos armazenados por ciclo: "
-                  + (", ".join(map(str, rec.ultimos_movimentos)) or "-") + "\n")
-        self._log("Sequência final consolidada (origem → destino): "
-                  + (", ".join(map(str, rec.sequencia_final)) or "-") + "\n")
-        rota = rec.rota_final or self.robo.historico
-        self._log("Rota da sequência final: "
-                  + " → ".join(f"({x},{y})" for x, y in rota) + "\n")
-
-    def _encerrar(self, mensagem):
-        self.executando = False
-        if self.simulacao is not None and self.simulacao.passos > 0:
-            self._resumo(mensagem)
-        self.job = None
-        self.desenhar()
-        self._msg(mensagem)
+        """Uma iteração da animação."""
+        self._aplicar(self.sessao.passo())
 
     def parar(self):
         """Botão Parar: cancela o próximo passo agendado."""
         if self.job is not None:
             self.root.after_cancel(self.job)
-        if self.executando:
-            self._encerrar("Execução interrompida.")
+            self.job = None
+        self._aplicar(self.sessao.parar())
 
     def resetar(self):
         """Botão Resetar: limpa a execução (mantém os obstáculos)."""
-        self.parar()
-        self.reconstrucao = None
-        self.robo_pos = (0, 0)
-        self.trilha = []
-        self.destino = None
-        self.origem = None
+        if self.job is not None:
+            self.root.after_cancel(self.job)
+            self.job = None
         for entrada in self._campos_coordenadas:
             entrada.delete(0, tk.END)
-        self.v_origem.set("")
-        self.v_destino.set("")
-        self.registro.limpar()
-        self.analises_passo = []
-        self.desenhar()
-        self._msg("Pronto.")
+        self._aplicar(self.sessao.resetar())
 
 
 def main():

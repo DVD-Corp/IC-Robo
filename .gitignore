@@ -16,3 +16,6 @@ env/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Site gerado (python web/montar_site.py)
+_site/

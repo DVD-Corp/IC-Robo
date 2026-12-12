@@ -1,0 +1,199 @@
+/* Cores iguais às da versão desktop (src/ic_robo/interface/tema.py). */
+:root {
+  --fundo: #eef1f5;
+  --canvas: #fafafa;
+  --robo: #a21caf;
+  --rastro: #d9a8e6;
+  --obstaculo: #e11d48;
+  --botao: #2f6fed;
+  --botao-ativo: #2559c4;
+  --status: #dfe3ea;
+  --livre: #16a34a;
+  --bloqueada: #b91c1c;
+  --secundario: #6b7280;
+  --fonte: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --mono: Consolas, "Cascadia Mono", Menlo, monospace;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--fundo);
+  font-family: var(--fonte);
+  font-size: 14px;
+  color: #111827;
+}
+
+body { display: flex; flex-direction: column; }
+
+/* ---------------------------------------------------------- layout */
+#app {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  /* minmax(0, 1fr): linhas longas do registro não podem alargar a coluna
+     e empurrar o painel lateral para fora da tela. */
+  grid-template-columns: minmax(0, 1fr) 250px;
+  gap: 12px;
+  padding: 12px;
+}
+
+#area-plano {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  min-width: 0;
+}
+
+#plano {
+  flex: 1;
+  min-height: 300px;
+  width: 100%;
+  background: var(--canvas);
+  border: 1px solid #000;
+  cursor: crosshair;
+  display: block;
+}
+
+#registro-quadro h2 {
+  font-size: 12px;
+  margin: 0 0 4px;
+}
+
+#registro {
+  height: 190px;
+  overflow: auto;
+  background: #fff;
+  border: 1px solid #000;
+  font: 12px/1.35 var(--mono);
+  white-space: pre;
+  padding: 4px 6px;
+}
+
+#registro .passo { background: #dbeafe; font-weight: bold; }
+#registro .mov { font-weight: bold; }
+#registro .livre { color: #15803d; }
+#registro .bloq { color: #b91c1c; }
+#registro .desvio { color: var(--robo); font-weight: bold; }
+#registro .info { color: var(--secundario); }
+
+/* ---------------------------------------------------------- painel */
+#painel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+}
+
+button {
+  font: 14px var(--fonte);
+  background: #fff;
+  border: 1px solid #000;
+  padding: 7px 6px;
+  cursor: pointer;
+  width: 100%;
+}
+button:hover { background: #f3f4f6; }
+button:disabled { opacity: .5; cursor: default; }
+
+button.principal {
+  background: var(--botao);
+  color: #fff;
+  border: 0;
+  font-weight: bold;
+  padding: 12px;
+}
+button.principal:hover { background: var(--botao-ativo); }
+
+input {
+  width: 48px;
+  text-align: center;
+  border: 1px solid #000;
+  padding: 3px;
+  font: 14px var(--fonte);
+}
+
+.grade-coordenadas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid #000;
+}
+.grade-coordenadas label { white-space: nowrap; }
+
+fieldset {
+  border: 1px solid #b8bec8;
+  padding: 6px 8px 8px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+legend { font-weight: bold; font-size: 12px; }
+
+.dica { color: var(--secundario); font-size: 12px; margin: 0; }
+.linha-obstaculo { display: flex; gap: 12px; }
+.linha-obstaculo input { width: 40px; }
+.dupla { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+
+.info { display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
+.info output { background: #e5e7eb; min-width: 80px; padding: 2px 6px; text-align: center; }
+
+.legenda { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.legenda li { display: flex; align-items: center; gap: 8px; }
+.ic { display: inline-block; width: 16px; height: 16px; flex: none; }
+.ic.quadrado.robo { background: var(--robo); }
+.ic.quadrado.obstaculo { background: var(--obstaculo); }
+.ic.ponto { background: radial-gradient(circle, #000 2px, transparent 3px); }
+.ic.ponto-g { background: radial-gradient(circle, var(--rastro) 4px, transparent 5px); }
+.ic.anel { border-radius: 50%; border: 2px solid; width: 13px; height: 13px; margin: 0 1px; }
+.ic.anel.livre { border-color: var(--livre); }
+.ic.anel.bloqueada { border-color: var(--bloqueada); }
+
+.rodape { font-size: 11px; color: var(--secundario); margin: 4px 0 0; line-height: 1.5; }
+
+#status {
+  background: var(--status);
+  padding: 5px 12px;
+  font-size: 12px;
+}
+
+/* ---------------------------------------------------------- carregando */
+#carregando {
+  position: fixed;
+  inset: 0;
+  background: rgba(238, 241, 245, .94);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+#carregando.oculto { display: none; }
+.caixa-carregando { text-align: center; }
+.girando {
+  width: 42px;
+  height: 42px;
+  margin: 0 auto 12px;
+  border: 4px solid #c7cdd6;
+  border-top-color: var(--robo);
+  border-radius: 50%;
+  animation: girar 1s linear infinite;
+}
+@keyframes girar { to { transform: rotate(360deg); } }
+
+/* ---------------------------------------------------------- celular */
+#resultado-autoteste { white-space: pre-wrap; word-break: break-all; margin: 0 12px; }
+
+@media (max-width: 760px) {
+  /* Uma coluna: a página cresce e rola normalmente, em vez de espremer
+     o plano, o registro e o painel na altura da tela. */
+  html, body { height: auto; }
+  #app { grid-template-columns: minmax(0, 1fr); flex: none; }
+  #painel { overflow: visible; }
+  #plano { min-height: 0; height: auto; aspect-ratio: 1; flex: none; }
+  #registro { height: 160px; }
+}

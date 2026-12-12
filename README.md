@@ -39,9 +39,11 @@ IC-Robo/
 │   │   │   ├── reconstrucao.py                                    #     Reconstrução da rota em ciclos
 │   │   │   ├── cenarios.py                                        #     Exemplo "taça" e JSON de obstáculos
 │   │   │   └── relatorios.py                                      #     Textos explicativos (console e GUI)
+│   │   ├── sessao.py                                              #   Controle da tela (compartilhado: desktop e web)
 │   │   ├── console/app.py                                         #   Versão de terminal
 │   │   └── interface/                                             #   Versão gráfica (janela, plano, painel, tema)
 │   └── obstaculos.json                                            # Exemplo de arquivo de obstáculos para importar
+├── web/                                                          # Versão web (Pyodide): página, ponte.py e montar_site.py
 ├── tests/                                                        # Testes automáticos (unittest, sem dependências)
 ├── legado/                                                       # Versões antigas, só para consulta (ver legado/README.md)
 │   ├── primeira_versao/                                           #   Primeiro simulador (antes na raiz de src/)
@@ -141,6 +143,12 @@ flowchart LR
 
 ## 🚀 Como Executar o Simulador do Planejador
 
+### ▶ Online (sem instalar nada)
+
+Acesse **https://dvd-corp.github.io/IC-Robo/**. O simulador roda direto no navegador, inclusive no celular, usando o mesmo código Python da versão desktop (via [Pyodide](https://pyodide.org)). A primeira visita leva alguns segundos para carregar.
+
+### No computador
+
 O simulador gráfico 2D utiliza apenas a biblioteca padrão `tkinter` do Python 3 (sem dependências externas).
 
 Requer **Python 3.10+**.
@@ -159,6 +167,15 @@ python -m unittest discover -s tests
 ```
 
 Os testes incluem uma verificação de **equivalência com o Bloco 1**, que garante que a versão modular toma exatamente as mesmas decisões da versão de referência. Eles também rodam automaticamente (GitHub Actions) em cada Pull Request.
+
+### Prévia local da versão web
+
+```bash
+python web/montar_site.py
+python -m http.server -d _site 8000     # abra http://localhost:8000
+```
+
+O site é publicado automaticamente no GitHub Pages a cada merge na `master`.
 
 ### Executável para Windows (sem instalar Python)
 

@@ -33,15 +33,20 @@ EXEMPLO_TACA = {
 }
 
 
-def salvar_obstaculos(caminho, obstaculos, limite):
-    """Grava os obstáculos em JSON. Pode lançar OSError."""
+def obstaculos_para_texto(obstaculos, limite):
+    """Gera o conteúdo JSON (texto) do arquivo de obstáculos."""
     dados = {
         "limite": limite,
         "obstaculos": [list(p) for p in sorted(obstaculos)],
     }
+    return json.dumps(dados, ensure_ascii=False, indent=4)
+
+
+def salvar_obstaculos(caminho, obstaculos, limite):
+    """Grava os obstáculos em JSON. Pode lançar OSError."""
     with open(caminho, "w", encoding="utf-8") as arquivo:
-        json.dump(dados, arquivo, ensure_ascii=False, indent=4)
-    return len(dados["obstaculos"])
+        arquivo.write(obstaculos_para_texto(obstaculos, limite))
+    return len(obstaculos)
 
 
 def validar_obstaculos(dados, limite):
@@ -74,13 +79,24 @@ def validar_obstaculos(dados, limite):
     return obstaculos
 
 
+def _erro_leitura(erro):
+    return ErroCenario("Erro ao importar", f"Não foi possível ler o arquivo JSON.\n{erro}")
+
+
+def ler_obstaculos_texto(texto, limite):
+    """Valida o CONTEÚDO de um JSON de obstáculos (usado pela versão web)."""
+    try:
+        dados = json.loads(texto)
+    except json.JSONDecodeError as erro:
+        raise _erro_leitura(erro) from erro
+    return validar_obstaculos(dados, limite)
+
+
 def carregar_obstaculos(caminho, limite):
     """Lê e valida um arquivo JSON de obstáculos. Lança ErroCenario."""
     try:
         with open(caminho, "r", encoding="utf-8") as arquivo:
-            dados = json.load(arquivo)
-    except (OSError, json.JSONDecodeError) as erro:
-        raise ErroCenario("Erro ao importar",
-                          f"Não foi possível ler o arquivo JSON.\n{erro}") from erro
-
-    return validar_obstaculos(dados, limite)
+            texto = arquivo.read()
+    except OSError as erro:
+        raise _erro_leitura(erro) from erro
+    return ler_obstaculos_texto(texto, limite)

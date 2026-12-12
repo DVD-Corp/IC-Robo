@@ -48,13 +48,23 @@ várias pessoas podem trabalhar em paralelo sem conflitos:
 | Sensoriamento | `nucleo/ambiente.py` (+ novo `nucleo/sensoriamento.py`) | Sensores com ruído e graus intermediários |
 | Planejamento | `nucleo/planejador.py`, `nucleo/movimentos.py` | Novos critérios de escolha |
 | Execução | `nucleo/simulacao.py`, `nucleo/reconstrucao.py` | Registro de experimentos |
+| Controle da tela | `sessao.py` | Novas ações de botão (vale para desktop E web) |
 | Interface gráfica | `interface/*.py` | Melhorar o desenho e os painéis |
+| Versão web | `web/` (`index.html`, `estilo.css`, `app.js`, `ponte.py`) | Ajustar a página online |
 | Console | `console/app.py` | Novos comandos de terminal |
 | Parâmetros | `nucleo/configuracao.py`, `interface/tema.py` | Ajustar NC, LE, cores |
 | Documentação | `docs/`, `README.md` | Explicar os resultados |
 
-Regra de ouro: **`nucleo/` nunca importa `tkinter`.** Assim o núcleo pode ser
-testado e reaproveitado no console, na GUI e no CoppeliaSim.
+Regra de ouro: **`nucleo/` e `sessao.py` nunca importam `tkinter`.** Eles rodam
+no navegador (Pyodide), que não tem Tkinter; o `tests/test_web.py` falha se isso
+for quebrado.
+
+Ao mudar algo que aparece na tela, lembre que existem **duas interfaces**
+(desktop em `interface/` e web em `web/`). A lógica fica em `sessao.py`, que
+as duas compartilham.
+
+Prévia local da versão web: `python web/montar_site.py` e depois
+`python -m http.server -d _site 8000`.
 
 ## 3. Testes
 
