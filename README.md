@@ -23,12 +23,33 @@ Todos os materiais referentes ao robô foram organizados na estrutura abaixo:
 ```text
 IC-Robo/
 ├── README.md                                                     # Catálogo geral e documentação principal do repositório
+├── CONTRIBUTING.md                                               # Fluxo de branches por desenvolvedor, divisão por módulos e testes
 ├── .gitignore                                                    # Arquivos ignorados pelo Git
 ├── src/
-│   ├── interface_robo.py                                          # Interface gráfica 2D (Tkinter) para simulação e navegação
-│   └── robo_paraconsistente.py                                    # Ambiente, robô e planejador com lógica paraconsistente
+│   ├── main.py                                                    # ▶ Ponto de entrada (interface gráfica ou --console)
+│   ├── ic_robo/                                                   # ★ Versão modular atual (baseada no "Bloco 1")
+│   │   ├── nucleo/                                                #   Lógica pura, sem Tkinter (reutilizável e testável)
+│   │   │   ├── configuracao.py                                    #     NC, LE, FTC, FTCT, limites
+│   │   │   ├── movimentos.py                                      #     8 comandos, direção ideal, distâncias
+│   │   │   ├── logica_paraconsistente.py                          #     CNAPa e CNAPmax
+│   │   │   ├── ambiente.py                                        #     Plano, obstáculos e leitura de células
+│   │   │   ├── robo.py                                            #     Posição, rastro e caminho do robô
+│   │   │   ├── planejador.py                                      #     Escolha do próximo movimento
+│   │   │   ├── simulacao.py                                       #     Execução passo a passo
+│   │   │   ├── reconstrucao.py                                    #     Reconstrução da rota em ciclos
+│   │   │   ├── cenarios.py                                        #     Exemplo "taça" e JSON de obstáculos
+│   │   │   └── relatorios.py                                      #     Textos explicativos (console e GUI)
+│   │   ├── console/app.py                                         #   Versão de terminal
+│   │   └── interface/                                             #   Versão gráfica (janela, plano, painel, tema)
+│   ├── obstaculos.json                                            # Exemplo de arquivo de obstáculos para importar
+│   ├── Refaturado/Bloco 1/                                        # Versão de referência (monolítica) do ic_robo
+│   ├── Versões iniciais/ e v1..v7/                                # Histórico de versões (ver docs/Sugestoes_Melhoria.md)
+│   ├── interface_robo.py                                          # (legado) Interface antiga
+│   └── robo_paraconsistente.py                                    # (legado) Planejador antigo
+├── tests/                                                        # Testes automáticos (unittest, sem dependências)
 └── docs/
     ├── Resumo_Teorico_e_Glossario.md                             # Síntese teórica, glossário técnico e arquitetura POO do robô
+    ├── Sugestoes_Melhoria.md                                     # Revisão do código, bugs, pontos teóricos e próximos passos
     ├── Tutorial_Git_e_GitHub.md                                  # Guia passo a passo de Git e GitHub do zero para a equipe
     ├── fundamentacao-teorica/
     │   ├── Dissertacao_Mestrado_Claudio_Torres_2004_Emmy_II.pdf  # Dissertação de Mestrado (Robô Emmy II e controlador Paracontrol)
@@ -48,8 +69,11 @@ IC-Robo/
 
 | Arquivo | Descrição Técnica |
 | :--- | :--- |
-| [`src/interface_robo.py`](src/interface_robo.py) | **Interface Gráfica do Simulador (Python / Tkinter):** Permite configurar e visualizar o ambiente, a origem e o destino do robô, acompanhar os movimentos planejados e observar o rastro percorrido. |
-| [`src/robo_paraconsistente.py`](src/robo_paraconsistente.py) | **Motor de Navegação Paraconsistente:** Implementa o ambiente, o robô e o planejador que avalia obstáculos e seleciona movimentos nas oito direções. |
+| [`src/main.py`](src/main.py) | **Ponto de entrada:** abre a interface gráfica (ou a versão de terminal, com `--console`). |
+| [`src/ic_robo/nucleo/`](src/ic_robo/nucleo/) | **Motor de Navegação Paraconsistente (modular):** ambiente, robô, CNAPa/CNAPmax, planejador, simulação passo a passo e reconstrução da rota em ciclos. Não depende de interface gráfica. |
+| [`src/ic_robo/interface/`](src/ic_robo/interface/) | **Interface Gráfica do Simulador (Tkinter):** plano cartesiano, painel de cálculos, obstáculos por clique/JSON e animação dos movimentos. |
+| [`src/ic_robo/console/`](src/ic_robo/console/) | **Versão de terminal:** entrada por teclado e mapa em texto. |
+| [`src/interface_robo.py`](src/interface_robo.py) / [`src/robo_paraconsistente.py`](src/robo_paraconsistente.py) | **(Legado)** Primeira versão do simulador, mantida para consulta. |
 
 ### 2. Fundamentação Teórica (`docs/fundamentacao-teorica/`)
 
@@ -118,8 +142,23 @@ flowchart LR
 
 O simulador gráfico 2D utiliza apenas a biblioteca padrão `tkinter` do Python 3 (sem dependências externas).
 
+Requer **Python 3.9+**.
+
 ```bash
-python src/interface_robo.py
+python src/main.py             # interface gráfica
+python src/main.py --console   # versão de terminal
 ```
 
-O simulador importa `robo_paraconsistente.py` automaticamente; mantenha os dois arquivos na pasta `src/`. A interface utiliza somente bibliotecas padrão do Python, incluindo `tkinter`.
+O exemplo "taça" (botão **Exemplo: taça (loop)**) e o arquivo `src/obstaculos.json` (botão **Importar**) servem como cenários de teste.
+
+### Testes
+
+```bash
+python -m unittest discover -s tests
+```
+
+Os testes incluem uma verificação de **equivalência com o Bloco 1**, que garante que a versão modular toma exatamente as mesmas decisões da versão de referência.
+
+### Como contribuir
+
+Cada desenvolvedor trabalha na sua própria branch. Consulte o [CONTRIBUTING.md](CONTRIBUTING.md) e as [sugestões de melhoria](docs/Sugestoes_Melhoria.md).
